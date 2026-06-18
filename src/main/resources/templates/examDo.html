@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Làm bài thi</title>
+    <link rel="icon" type="image/x-icon" href="https://res.cloudinary.com/dsuav027e/image/upload/v1740393796/favicon_llcueu.ico">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        body { margin: 0; padding: 0; font-family: Arial, sans-serif; }
+        .active-question { background-color: #007bff !important; color: white !important; }
+        .btn-warning { background-color: #ffc107 !important; border-color: #ffc107 !important; }
+        .btn-success { background-color: #28a745 !important; border-color: #28a745 !important; }
+        .marked-and-answered { background-color: #28a745 !important; border: 2px solid #ffc107 !important; }
+        .question-content { min-height: 200px; }
+
+        /* Điều chỉnh nút câu hỏi */
+        button[id^='btn-question-'] {
+            width: 50px;
+            height: 50px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            line-height: 1;
+        }
+    </style>
+</head>
+<body class="bg-light">
+<div th:insert="~{fragments/header :: header}"></div>
+
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card p-3">
+                <h5 class="text-center">Thời gian còn lại:</h5>
+                <p class="text-center text-danger fw-bold" id="timer"></p>
+                <div style="height:5px; background-color:#e9ecef; margin-bottom:10px;">
+                    <div id="progress-bar" style="height:100%; background-color:#007bff; width:100%;"></div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 justify-content-center">
+                    <button th:each="question, i : ${exam.questions}"
+                            class="btn btn-outline-primary"
+                            style="width:40px; height:40px; font-size:14px;"
+                            th:text="${i.index + 1}"
+                            th:id="'btn-question-' + ${i.index}"
+                            th:onclick="'showQuestion(' + ${i.index} + ')'">
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-9">
+            <div class="card shadow-sm p-4 position-relative">
+                <h4 class="text-primary fw-bold" th:text="${exam.examName}"></h4>
+                <p><b>Môn học:</b> <span th:text="${exam.subject}"></span></p>
+                <form id="exam-form" th:action="@{/exams/{id}/submit(id=${exam.examID})}" method="post">
+                    <div th:each="question, i : ${questions}"
+                         th:id="'question-' + ${i.index}"
+                         class="question-content"
+                         style="display:none;">
+                        <h5 class="fw-bold">
+                            Câu [[${i.index + 1}]]: <span th:text="${question.questionText}"></span>
+                        </h5>
+                        <button type="button"
+                                class="btn btn-outline-warning btn-sm"
+                                style="position:absolute; top:10px; right:10px;"
+                                th:id="'mark-btn-' + ${i.index}"
+                                th:onclick="'toggleMark(' + ${i.index} + ')'">
+                            ⭐ Đánh dấu
+                        </button>
+                        <ul class="list-unstyled mt-2">
+                            <li th:each="option, j : ${question.options}" class="form-check">
+                                <input class="form-check-input"
+                                       th:type="${#lists.size(question.correctAnswers) == 1 ? 'radio' : 'checkbox'}"
+                                       th:name="'q' + ${i.index}"
+                                       th:value="${j.index}"
+                                       th:id="'option-' + ${i.index} + '-' + ${j.index}"
+                                       th:onchange="'updateQuestionStatus(' + ${i.index} + ')'" />
+                                <label class="form-check-label"
+                                       th:for="'option-' + ${i.index} + '-' + ${j.index}"
+                                       th:text="${option}">
+                                </label>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="text-center mt-4">
+                        <button class="btn btn-success px-4 py-2" type="submit">Nộp bài</button>
+                    </div>
+                </form>
+                <div class="d-flex justify-content-between mt-3">
+                    <button class="btn btn-primary" onclick="prevQuestion()"><<</button>
+                    <button class="btn btn-primary" onclick="nextQuestion()">>></button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:insert="~{fragments/footer :: footer}"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let userId = "[[${username}]]";
+    let examId = "[[${exam.examID}]]";
+    let timeLeft = parseInt("[[${timeduration}]]", 10);
+    let totalDuration = timeLeft;
+    let currentQuestionIndex = 0;
+    let markedQuestions = {};
+
+    // Đồng bộ thời gian với server
+    function syncTime() {
+        fetch(`/exams/time-left?userId=${userId}&examId=${examId}`)
+            .then(response => {
+                if (!response.ok) throw new Error("Lỗi server đồng bộ thời gian");
+                return response.json();
+            })
+            .then(data => {
+                console.log("Sync time:", data);
+                timeLeft = data.timeLeft;
+                updateTimerDisplay();
+                if (data.submitted) {
+                    alert("Bài thi đã được nộp!");
+                    window.location.href = "/exam-result";
+                }
+            })
+            .catch(error => console.error("Lỗi đồng bộ thời gian:", error));
+    }
+
+    // Lưu tiến trình lên server
+    function saveProgress() {
+        let answers = {};
+        document.querySelectorAll('.question-content').forEach((questionDiv, index) => {
+            let inputs = questionDiv.querySelectorAll('input[type="radio"]:checked, input[type="checkbox"]:checked');
+            let selectedOptions = Array.from(inputs).map(input => input.value);
+            if (selectedOptions.length > 0) {
+                answers[`q${index}`] = selectedOptions;
+            }
+        });
+        if (Object.keys(answers).length === 0) {
+            console.log("Không có tiến trình nào để lưu.");
+            return;
+        }
+        console.log("Saving progress:", JSON.stringify({ userId, examId, answers }));
+        fetch(`/exams/progress`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userId, examId, answers })
+        })
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(errorData => {
+                        throw new Error(`Lỗi server lưu tiến trình: ${response.status} - ${JSON.stringify(errorData)}`);
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.status === "success") {
+                    console.log("Tiến trình đã lưu thành công:", data);
+                } else {
+                    console.warn("Phản hồi từ server không mong đợi:", data);
+                }
+            })
+            .catch(error => {
+                console.error("Lỗi lưu tiến trình:", error.message);
+                alert("Không thể lưu tiến trình. Vui lòng thử lại hoặc liên hệ hỗ trợ.");
+            });
+    }
+
+    // Tải tiến trình từ server
+    function loadProgress() {
+        fetch(`/exams/progress?userId=${userId}&examId=${examId}`)
+            .then(response => {
+                if (!response.ok) throw new Error(`Lỗi server tải tiến trình: ${response.status}`);
+                return response.json();
+            })
+            .then(data => {
+                console.log("Loaded progress:", data);
+                const answers = data.answers || {};
+                if (Object.keys(answers).length === 0) {
+                    console.log("Không có tiến trình nào để tải.");
+                    return;
+                }
+                for (let question in answers) {
+                    let index = parseInt(question.replace('q', ''));
+                    let selectedOptions = answers[question] || [];
+                    selectedOptions.forEach(value => {
+                        let input = document.querySelector(`#question-${index} input[name='q${index}'][value='${value}']`);
+                        if (input) {
+                            input.checked = true;
+                            console.log(`Đã đánh dấu q${index} với giá trị ${value}`);
+                        } else {
+                            console.warn(`Không tìm thấy input cho q${index} với giá trị ${value}`);
+                        }
+                    });
+                    updateQuestionStatus(index);
+                }
+            })
+            .catch(error => console.error("Lỗi tải tiến trình:", error));
+    }
+
+    // Cập nhật giao diện thời gian
+    function updateTimerDisplay() {
+        document.getElementById("timer").innerText = formatTime(timeLeft);
+        document.getElementById("progress-bar").style.width = ((timeLeft / 60) / totalDuration * 100) + "%";
+    }
+
+    // Đếm ngược thời gian
+    function updateTimer() {
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            submitExam();
+            return;
+        }
+        timeLeft--;
+        updateTimerDisplay();
+    }
+
+    // Định dạng thời gian
+    function formatTime(seconds) {
+        let minutes = Math.floor(seconds / 60);
+        let secs = seconds % 60;
+        return `${minutes}:${secs < 10 ? '0' : ''}${secs}`;
+    }
+
+    // Nộp bài
+    function submitExam() {
+        console.log("Đang nộp bài...");
+        document.getElementById("exam-form").submit();
+    }
+
+    // Hiển thị câu hỏi
+    function showQuestion(index) {
+        document.querySelectorAll('.question-content').forEach(q => q.style.display = 'none');
+        document.getElementById(`question-${index}`).style.display = 'block';
+        currentQuestionIndex = index;
+        updateButtonStatus(index);
+    }
+
+    // Cập nhật trạng thái nút
+    function updateButtonStatus(index) {
+        document.querySelectorAll('[id^="btn-question-"]').forEach(btn => {
+            btn.classList.remove('active-question');
+        });
+        document.getElementById(`btn-question-${index}`).classList.add('active-question');
+    }
+
+    // Đánh dấu câu hỏi
+    function toggleMark(index) {
+        let listBtn = document.getElementById(`btn-question-${index}`);
+        let markBtn = document.getElementById(`mark-btn-${index}`);
+        let isMarked = markBtn.classList.contains('btn-warning');
+        let isAnswered = listBtn.classList.contains('btn-success');
+
+        if (isMarked) {
+            markBtn.classList.remove('btn-warning');
+            markBtn.classList.add('btn-outline-warning');
+            markedQuestions[index] = false;
+            if (isAnswered) {
+                listBtn.classList.remove('marked-and-answered');
+                listBtn.classList.add('btn-success');
+            } else {
+                listBtn.classList.remove('btn-warning');
+                listBtn.classList.add('btn-outline-primary');
+            }
+        } else {
+            markBtn.classList.remove('btn-outline-warning');
+            markBtn.classList.add('btn-warning');
+            markedQuestions[index] = true;
+            if (isAnswered) {
+                listBtn.classList.remove('btn-success');
+                listBtn.classList.add('marked-and-answered');
+            } else {
+                listBtn.classList.remove('btn-outline-primary');
+                listBtn.classList.add('btn-warning');
+            }
+        }
+    }
+
+    // Cập nhật trạng thái câu hỏi
+    function updateQuestionStatus(index) {
+        let listBtn = document.getElementById(`btn-question-${index}`);
+        let questionDiv = document.getElementById(`question-${index}`);
+        let inputs = questionDiv.querySelectorAll('input[type="radio"]:checked, input[type="checkbox"]:checked');
+        let isMarked = markedQuestions[index] || false;
+
+        if (inputs.length > 0) {
+            listBtn.classList.remove('btn-outline-primary');
+            if (isMarked) {
+                listBtn.classList.remove('btn-success');
+                listBtn.classList.add('marked-and-answered');
+            } else {
+                listBtn.classList.remove('marked-and-answered');
+                listBtn.classList.add('btn-success');
+            }
+        } else {
+            listBtn.classList.remove('btn-success', 'marked-and-answered');
+            if (isMarked) {
+                listBtn.classList.add('btn-warning');
+            } else {
+                listBtn.classList.add('btn-outline-primary');
+            }
+        }
+    }
+
+    // Điều hướng câu hỏi
+    function prevQuestion() {
+        if (currentQuestionIndex > 0) showQuestion(currentQuestionIndex - 1);
+    }
+
+    function nextQuestion() {
+        if (currentQuestionIndex < document.querySelectorAll('.question-content').length - 1) {
+            showQuestion(currentQuestionIndex + 1);
+        }
+    }
+
+    // Khởi động
+    let timerInterval = setInterval(updateTimer, 1000);
+    setInterval(() => {
+        saveProgress();
+        syncTime();
+    }, 10000);
+
+    window.onload = function() {
+        console.log("Trang đang tải...");
+        syncTime();
+        setTimeout(() => {
+            loadProgress();
+            showQuestion(0);
+        }, 500);
+    };
+</script>
+</body>
+</html>

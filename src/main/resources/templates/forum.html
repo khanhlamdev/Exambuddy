@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Learning - Học Online</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link type="text/css" href="/css/forum.css" rel="stylesheet">
+</head>
+<body>
+<div th:insert="~{fragments/header :: header}"></div>
+<div class="container-fluid mt-4">
+    <div class="row">
+        <aside class="col-md-3 d-none d-md-block sidebar">
+            <div th:insert="~{fragments/postFilter :: postFilter}"></div>
+        </aside>
+        <input type="hidden" name="username" th:value="${username}">
+        <input type="hidden" name="avatarUrl" th:value="${avatarUrl}">
+        <main class="col-md-6 overflow-auto p-3" id="scrollableMain">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <form id="createPostForm" enctype="multipart/form-data" class="mb-2">
+                        <div class="row mt-3 mb-3">
+                            <div class="col-md-6">
+                                <select class="form-select" name="subject" required>
+                                    <option value="" selected disabled>Chọn môn học</option>
+                                    <option value="toan">Toán học</option>
+                                    <option value="van">Ngữ văn</option>
+                                    <option value="su">Lịch sử</option>
+                                    <option value="sinh">Sinh học</option>
+                                    <option value="dia">Địa lý</option>
+                                    <option value="ly">Vật lý</option>
+                                    <option value="hoa">Hóa học</option>
+                                    <option value="ngoaingu">Ngoại ngữ</option>
+                                    <option value="nghethuat">Nghệ thuật</option>
+                                    <option value="thethao">Thể thao</option>
+                                    <option value="congnghe">Công nghệ</option>
+                                    <option value="amnhac">Âm nhạc</option>
+                                    <option value="khac">Khác</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <select class="form-select" name="grade" required>
+                                    <option value="" selected disabled>Chọn lớp</option>
+                                    <option value="10">Lớp 10</option>
+                                    <option value="11">Lớp 11</option>
+                                    <option value="12">Lớp 12</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-1">
+                            <textarea name="content" class="form-control" placeholder="Hỏi gì đó ..."
+                                      required></textarea><br>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <input type="file" id="postImageInput" name="images" multiple class="d-none"
+                                   accept="image/*">
+
+                            <button type="button" class="btn btn-success"
+                                    onclick="document.getElementById('postImageInput').click();">
+                                <i class="bi bi-image"></i> Thêm ảnh
+                            </button>
+
+                            <button type="submit" class="btn btn-danger">Đăng bài</button>
+                        </div>
+                        <!-- Hiển thị file đã chọn -->
+
+                        <div id="postFiles" class="mt-2 text-muted"></div>
+                    </form>
+                </div>
+            </div>
+            <div class="class-filter">
+                <a href="#" id="common-btn" class="btn btn-primary">Chung</a>
+                <a href="#" id="grade-10-btn" class="btn btn-secondary">Lớp 10</a>
+                <a href="#" id="grade-11-btn" class="btn btn-secondary">Lớp 11</a>
+                <a href="#" id="grade-12-btn" class="btn btn-secondary">Lớp 12</a>
+            </div>
+            <div id="posts-container">
+                <p>Đang tải bài viết...</p>
+            </div>
+        </main>
+        <aside class="col-md-3 d-none d-md-block sidebar">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h2 class="h5 mb-0">Thông báo</h2>
+                    <a href="#" class="text-decoration-none">Xem tất cả</a>
+                </div>
+                <ul class="list-group list-group-flush" id="notification-list">
+                    <!-- Thông báo sẽ được thêm vào đây bằng JavaScript -->
+                </ul>
+            </div>
+        </aside>
+    </div>
+</div>
+<div id="postTypeModal" class="modal fade" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content p-3">
+            <div class="modal-header">
+                <h5 class="modal-title">Chọn kiểu bài đăng</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <p class="mb-3">Bạn muốn đăng bài lên:</p>
+                <button id="postCommunityBtn" class="btn btn-outline-primary w-100 mb-2">
+                    🌍 Cộng đồng (Public)
+                </button>
+                <button id="postPrivateBtn" class="btn btn-outline-secondary w-100">
+                    🔒 Cá nhân (Private)
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="postModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h5 class="modal-title m-0">Chi tiết bài viết</h5>
+
+                <div class="d-flex gap-2">
+
+                    <a id="viewFullPost" href="#" class="btn btn-outline-light btn-sm d-flex align-items-center"
+                       title="Xem toàn màn hình">
+                        <i class="bi bi-arrows-angle-expand"></i>
+                    </a>
+
+                    <button type="button" class="btn btn-outline-light btn-sm d-flex align-items-center"
+                            data-bs-dismiss="modal" aria-label="Close">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="modal-body">
+                <div id="postContent">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:insert="~{fragments/postModal :: postModal}"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const postsContainer = document.getElementById("posts-container");
+
+        // Lấy subject và grade từ URL (nếu có)
+        const urlParams = new URLSearchParams(window.location.search);
+        let subject = urlParams.get("subject") || ""; // Để trống nếu không có subject
+        let grade = urlParams.get("grade") || "";
+
+        // Cập nhật link của các nút bộ lọc
+        function updateFilterLinks() {
+            document.getElementById("common-btn").setAttribute("href", `/forum`);
+            document.getElementById("grade-10-btn").setAttribute("href", `/forum?grade=10`);
+            document.getElementById("grade-11-btn").setAttribute("href", `/forum?grade=11`);
+            document.getElementById("grade-12-btn").setAttribute("href", `/forum?grade=12`);
+
+            // Nếu có subject, thêm subject vào URL
+            if (subject) {
+                document.getElementById("common-btn").setAttribute("href", `/forum`);
+                document.getElementById("grade-10-btn").setAttribute("href", `/forum?subject=${subject}&grade=10`);
+                document.getElementById("grade-11-btn").setAttribute("href", `/forum?subject=${subject}&grade=11`);
+                document.getElementById("grade-12-btn").setAttribute("href", `/forum?subject=${subject}&grade=12`);
+            }
+        }
+
+        // Gọi API để lấy bài viết
+        function fetchPosts(subject, grade) {
+            let url = "/forum/posts";
+            const params = new URLSearchParams();
+            if (subject) params.append("subject", subject); // Nếu không có subject thì lấy tất cả
+            if (grade) params.append("grade", grade);
+            if (params.toString()) url += "?" + params.toString();
+
+            fetch(url)
+                .then(response => response.json())
+                .then(posts => {
+                    postsContainer.innerHTML = "";
+                    if (posts.length === 0) {
+                        postsContainer.innerHTML = "<p>Không có bài viết nào có sẵn</p>";
+                        return;
+                    }
+                    posts.forEach(post => {
+                        postsContainer.appendChild(createPostElement(post));
+                    });
+                })
+                .catch(error => console.error("Lỗi khi tải bài viết:", error));
+        }
+
+        // Cập nhật bộ lọc và tải bài viết
+        updateFilterLinks();
+        fetchPosts(subject, grade);
+
+        // Xử lý khi nhấn vào các nút bộ lọc
+        document.querySelectorAll(".class-filter a").forEach(btn => {
+            btn.addEventListener("click", function (event) {
+                event.preventDefault(); // Ngăn load lại trang
+                const newURL = new URL(this.getAttribute("href"), window.location.origin);
+                subject = newURL.searchParams.get("subject") || "";
+                grade = newURL.searchParams.get("grade") || "";
+
+                fetchPosts(subject, grade);
+                window.history.pushState({}, "", this.getAttribute("href")); // Cập nhật URL mà không reload
+            });
+        });
+    });
+
+    function fetchNotifications() {
+        fetch('/forum/notifications')
+            .then(response => response.json())
+            .then(notifications => {
+                const notificationList = document.getElementById("notification-list");
+                notificationList.innerHTML = ""; // Xóa thông báo cũ trước khi cập nhật mới
+
+                if (notifications.length === 0) {
+                    notificationList.innerHTML = "<p class='text-muted text-center'>Không có thông báo nào</p>";
+                    return;
+                }
+
+                notifications.forEach(noti => {
+                    const listItem = document.createElement("li");
+                    listItem.className = "list-group-item d-flex justify-content-between";
+                    listItem.setAttribute("data-post-id", noti.postId);
+                    listItem.setAttribute("data-read", noti.isRead);
+
+                    const link = document.createElement("a");
+                    link.href = `/postDetail/${noti.postId}`;
+                    link.className = "text-decoration-none text-dark notification-link";
+
+                    // Cắt ngắn content nếu quá dài (ví dụ 100 ký tự)
+                    const maxContentLength = 20;
+                    let contentPreview = noti.content;
+                    if (contentPreview.length > maxContentLength) {
+                        contentPreview = contentPreview.slice(0, maxContentLength) + "...";
+                    }
+
+                    link.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center">
+                        <strong>${noti.sender} ${noti.type === "comment" ? ">>>" : "<<<"} ${noti.receiver}</strong>
+                        <div class="small text-muted time-ago ml-auto">${noti.timeAgo}</div> <!-- Thêm ml-auto để đẩy sang bên phải -->
+                    </div>
+                    <div class="content-preview text-muted">${contentPreview}</div>
+                `;
+
+                    // Nếu thông báo chưa đọc, thêm chấm tròn xanh
+                    if (noti.isRead === false || noti.isRead == null) {
+                        const unreadDot = document.createElement("span");
+                        unreadDot.className = "badge bg-primary rounded-circle notification-dot";
+                        unreadDot.style.width = "10px";
+                        unreadDot.style.height = "10px";
+                        listItem.appendChild(unreadDot);
+                    }
+
+                    listItem.appendChild(link);
+                    notificationList.appendChild(listItem);
+                });
+            })
+            .catch(error => console.error("❌ Lỗi khi tải thông báo:", error));
+    }
+
+    document.addEventListener("DOMContentLoaded", fetchNotifications);
+
+    function createPostElement(post) {
+        const postElement = document.createElement("div");
+        postElement.classList.add("post", "card", "mb-3");
+        postElement.innerHTML = `
+        <div class="card-body">
+            <div class="d-flex justify-content-between mb-2">
+                <div class="d-flex align-items-center">
+                    <img src="${post.avatarUrl}" class="rounded-circle me-2" width="40" height="40">
+                    <div>
+                        <h5 class="mb-1 fw-bold">${post.username}</h5>
+                        <span class="text-muted" style="font-size: 12px">${post.timeAgo}</span>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center">
+                    <span class="badge bg-success me-2">${post.subject}</span>
+                    <span class="badge bg-warning me-1">${post.grade}</span>
+
+                    <!-- Dấu ba chấm và dropdown menu -->
+                    <div class="dropdown">
+                        <button class="btn btn-link text-dark" type="button" id="postMenu-${post.postId}"
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-three-dots"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="postMenu-${post.postId}">
+                            <li>
+                                <a class="dropdown-item" href="#" onclick="openPostModal(event, '${post.postId}')">
+                                    <i class="bi bi-file-text me-2"></i>Chi tiết bài viết
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="#" onclick="hidePost(event, '${post.postId}')">
+                                    <i class="bi bi-eye-slash me-2"></i>Ẩn bài viết
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="#" onclick="openReportModal(event, '${post.postId}')">
+                                    <i class="bi bi-flag me-2"></i>Báo cáo bài viết
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <p>${post.content}</p>
+            ${renderPostImages(post.imageUrls, post.postId)}
+            <div class="post-actions d-flex gap-2 align-items-center">
+                <button class="btn btn-outline-secondary heart-btn" data-post-id="${post.postId}"
+                        onclick="toggleLike(this)" ${post.liked ? 'style="color: yellow;"' : ''}>
+                    <i class="bi ${post.liked ? 'bi-heart-fill' : 'bi-heart'}" style="color: yellow"></i>
+                    <span class="heart-count">${post.likeCount}</span>
+                </button>
+                <button class="btn btn-outline-secondary comment-btn" onclick="openPostModal(event, '${post.postId}')">
+                    <i class="bi bi-chat"></i>
+                    <span class="comment-count" th:text="${post.commentCount}">0</span>
+                </button>
+            </div>
+            <hr class="mt-2 mb-0">
+        </div>
+   `;
+        return postElement;
+    }
+
+    function renderPostImages(imageUrls, postId) {
+        if (!imageUrls || imageUrls.length === 0) return '';
+
+        let imageHtml = '<div class="post-images"><div class="row g-1">';
+
+        // Hiển thị 2 ảnh đầu tiên
+        imageUrls.slice(0, 2).forEach(imageUrl => {
+            imageHtml += `
+            <div class="col-6">
+                <div class="ratio ratio-1x1 position-relative mb-2">
+                    <img src="${imageUrl}" class="img-fluid rounded post-image" onclick="openPostModal(event, '${postId}')">
+                </div>
+            </div>
+        `;
+        });
+
+        // Nếu có nhiều hơn 2 ảnh, hiển thị nút "+X ảnh nữa"
+        if (imageUrls.length > 2) {
+            imageHtml += `
+            <div class="mt-2">
+                <a onclick="openPostModal(event, '${postId}')" class="text-primary fw-bold text-decoration-none" style="cursor: pointer">
+                    +${imageUrls.length - 2} ảnh nữa
+                </a>
+            </div>
+        `;
+        }
+
+        imageHtml += '</div></div>';
+        return imageHtml;
+    }
+
+    document.getElementById('postImageInput').addEventListener('change', function (event) {
+        let fileList = event.target.files;
+        let output = document.getElementById('postFiles');
+        output.innerHTML = ''; // Xóa danh sách cũ
+
+        if (fileList.length > 0) {
+            output.innerHTML = "<strong>Đã chọn:</strong> " +
+                Array.from(fileList).map(file => file.name).join(', ');
+        }
+    });
+
+    document.addEventListener("DOMContentLoaded", function () {
+        document.querySelectorAll(".notification-link").forEach(item => {
+            item.addEventListener("click", function (event) {
+                event.preventDefault(); // Ngăn điều hướng ngay lập tức
+
+                let listItem = this.closest("li");
+                let postId = listItem.getAttribute("data-post-id");
+
+                if (listItem.getAttribute("data-read") === "false") {
+                    fetch(`/forum/markAsRead/${postId}`, { method: "POST" })
+                        .then(response => response.text())
+                        .then(result => {
+                            if (result === "Updated") {
+                                listItem.setAttribute("data-read", "true");
+                                let dot = listItem.querySelector(".notification-dot");
+                                if (dot) dot.remove(); // Xóa chấm tròn xanh
+                            }
+                        })
+                        .catch(error => console.error("Error:", error));
+                }
+
+                // Điều hướng đến trang chi tiết bài viết sau khi cập nhật trạng thái
+                window.location.href = this.getAttribute("href");
+            });
+        });
+    });
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const usernameInput = document.querySelector("input[name='username']");
+        const username = usernameInput ? usernameInput.value.trim() : "";
+
+        if (!username) {
+            if (confirm("Bạn cần đăng nhập để tiếp tục. Chuyển đến trang đăng nhập?")) {
+                window.location.href = "/login"; // Chuyển hướng đến trang đăng nhập
+            }
+            return; // Dừng thực thi script nếu chưa đăng nhập
+        }
+
+        const avatarUrl = document.querySelector("input[name='avatarUrl']")?.value || "default-avatar.jpg";
+
+        // Tiếp tục xử lý sau khi đã xác nhận đăng nhập
+        const form = document.getElementById("createPostForm");
+        const fileInput = document.getElementById("postImageInput");
+        const postsContainer = document.getElementById("posts-container");
+
+        form.addEventListener("submit", async function (event) {
+            event.preventDefault(); // Chặn form gửi mặc định
+            let postTypeModal = new bootstrap.Modal(document.getElementById("postTypeModal"));
+            postTypeModal.show();
+        });
+
+
+        document.getElementById("postCommunityBtn").addEventListener("click", function () {
+            closeModal();
+            submitPost("public"); // Gửi bài công khai
+        });
+
+        document.getElementById("postPrivateBtn").addEventListener("click", function () {
+            closeModal();
+            submitPost("private"); // Gửi bài riêng tư
+        });
+
+        function submitPost(status) {
+            const formData = new FormData(form);
+            formData.append("status", status);
+            const content = formData.get("content").trim();
+            const subject = formData.get("subject");
+            const grade = formData.get("grade") || "Chung";
+            const files = fileInput.files;
+
+            if (!content) {
+                alert("Vui lòng nhập nội dung bài viết!");
+                return;
+            }
+
+            if (status === "private") {
+                sendPostToServer(formData, null);
+                return;
+            }
+
+            // Tạo bài viết giả lập để hiển thị ngay lập tức
+            const tempPost = {
+                postId: "temp_" + Date.now(),
+                avatarUrl: avatarUrl,
+                username: username, // Lấy từ input ẩn
+                timeAgo: "Vừa xong",
+                content,
+                subject,
+                grade,
+                likeCount: 0,
+                liked: false,
+                status: status,
+                imageUrls: []
+            };
+            // Nếu có ảnh, tạo URL tạm thời để hiển thị ngay
+            if (files.length > 0) {
+                for (let file of files) {
+                    tempPost.imageUrls.push(URL.createObjectURL(file));
+                }
+            }
+
+            // Dùng hàm createPostElement để tạo bài viết
+            const postElement = createPostElement(tempPost);
+            postElement.setAttribute("data-id", tempPost.postId); // Đánh dấu bài viết tạm thời
+            postsContainer.prepend(postElement);
+            sendPostToServer(formData, tempPost.postId);
+        }
+
+        function sendPostToServer(formData, tempPostId) {
+            // Gửi bài viết lên server
+            fetch("/forum/create", {
+                method: "POST",
+                body: formData
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        if (tempPostId) {
+                            let tempPostEl = document.querySelector(`.post[data-id='${tempPostId}']`);
+                            if (tempPostEl) {
+                                tempPostEl.setAttribute("data-id", data.postId);
+                                tempPostEl.querySelector(".heart-btn").setAttribute("data-post-id", data.postId);
+                                tempPostEl.querySelector(".comment-btn").setAttribute("onclick", `openPostModal(event, '${data.postId}')`);
+                                tempPostEl.querySelector(".text-muted").innerText = data.timeAgo;
+                            }
+                        }
+                    } else {
+                        alert("Lỗi: " + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error("Lỗi khi lưu bài viết:", error);
+                    alert("Không thể đăng bài. Hãy thử lại!");
+                });
+        }
+        function closeModal() {
+            let modalElement = document.getElementById("postTypeModal");
+            let modalInstance = bootstrap.Modal.getInstance(modalElement);
+            if (modalInstance) {
+                modalInstance.hide(); // Đóng modal chính xác
+            }
+
+            // Xóa backdrop nếu vẫn còn
+            document.querySelectorAll(".modal-backdrop").forEach(el => el.remove());
+            document.body.classList.remove("modal-open");
+            document.body.style.overflow = ""; // Khắc phục tình trạng không cuộn được
+        }
+    });
+
+</script>
+<script src="/js/forum.js"></script>
+<script src="/js/postDetail.js"></script>
+</body>
+</html>

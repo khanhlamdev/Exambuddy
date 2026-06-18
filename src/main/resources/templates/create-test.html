@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Tạo đề từ Ngân hàng câu hỏi - ExamBuddy</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .chapter-row {
+            border-bottom: 1px solid #eee;
+            padding: 10px 0;
+        }
+        .form-section-title {
+            margin-top: 30px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            border-bottom: 2px solid #ccc;
+            padding-bottom: 5px;
+        }
+    </style>
+</head>
+<div th:insert="~{fragments/header :: header}"></div>
+<body>
+<div class="container py-4">
+    <h1 class="mb-4 text-primary">Tạo đề thi từ Ngân hàng câu hỏi</h1>
+
+    <!-- Form chọn môn/lớp -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <label class="form-label">Môn học</label>
+            <select id="subject" class="form-select" onchange="loadChapters()">
+                <option value="">-- Chọn môn --</option>
+                <option value="Toán">Toán</option>
+                <option value="Văn">Văn</option>
+                <option value="Anh">Anh</option>
+                <option value="Lý">Lý</option>
+                <option value="Hóa">Hóa</option>
+                <option value="Sinh">Sinh</option>
+                <option value="Sử">Sử</option>
+                <option value="Địa">Địa</option>
+                <option value="GDCD">GDCD</option>
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Lớp</label>
+            <select id="grade" class="form-select" onchange="loadChapters()">
+                <option value="">-- Chọn lớp --</option>
+                <option value="10">10</option>
+                <option value="11">11</option>
+                <option value="12">12</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="form-section-title">Số câu từ mỗi chương</div>
+    <div id="chapterContainer" class="mb-4"></div>
+
+    <button class="btn btn-success w-100" onclick="showMetadataModal()">Tiếp tục tạo đề</button>
+</div>
+
+<!-- Modal nhập thông tin đề thi -->
+<div class="modal fade" id="examModal" tabindex="-1" aria-labelledby="examModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form onsubmit="submitExam(); return false;">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="examModalLabel">Nhập thông tin đề thi</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Tên đề thi</label>
+                        <input type="text" id="examName" class="form-control" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label class="form-label">Dạng đề</label>
+                            <select id="examType" class="form-select">
+                                <option value="Đề kiểm tra">Đề kiểm tra</option>
+                                <option value="Đề luyện tập">Đề luyện tập</option>
+                                <option value="Đề THPT">Đề THPT Quốc gia</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Thành phố</label>
+                            <select id="city" class="form-select">
+                                <option value="Hà Nội">Hà Nội</option>
+                                <option value="Hồ Chí Minh">TP.HCM</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Thời lượng (phút)</label>
+                            <input type="number" id="timeduration" class="form-control" value="60" min="1">
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <label class="form-label">Tags (cách nhau bởi dấu phẩy)</label>
+                        <input type="text" id="tags" class="form-control" placeholder="ví dụ: đại số, hình học, kiểm tra 1 tiết">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Huỷ</button>
+                    <button type="submit" class="btn btn-primary">Tạo đề</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    async function loadChapters() {
+        const subject = document.getElementById('subject').value;
+        const grade = document.getElementById('grade').value;
+        if (!subject || !grade) return;
+
+        const res = await fetch(`/api/exams/chapters?subject=${subject}&grade=${grade}`);
+        if (res.ok) {
+            const chapters = await res.json();
+            renderChapterInputs(chapters);
+        }
+    }
+
+    function renderChapterInputs(chapters) {
+        const container = document.getElementById('chapterContainer');
+        container.innerHTML = '';
+
+        for (const [chapterName, totalAvailable] of Object.entries(chapters)) {
+            container.innerHTML += `
+                <div class="row align-items-center chapter-row">
+                    <div class="col-md-6">
+                        <strong>${chapterName}</strong>
+                        <div class="text-muted small">${totalAvailable} câu có trong ngân hàng</div>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="number" class="form-control chapter-input"
+                               data-chapter="${chapterName}"
+                               min="0" max="${totalAvailable}" value="0"
+                               placeholder="Số câu muốn chọn">
+                    </div>
+                </div>`;
+        }
+    }
+
+    function showMetadataModal() {
+        const chapterInputs = document.querySelectorAll('.chapter-input');
+        let totalSelected = 0;
+
+        chapterInputs.forEach(input => {
+            const value = parseInt(input.value);
+            if (value > 0) totalSelected += value;
+        });
+
+        if (totalSelected === 0) {
+            alert('Vui lòng chọn ít nhất 1 câu hỏi.');
+            return;
+        }
+
+        const examModal = new bootstrap.Modal(document.getElementById('examModal'));
+        examModal.show();
+    }
+
+    async function submitExam() {
+        const examName = document.getElementById('examName').value;
+        const subject = document.getElementById('subject').value;
+        const grade = document.getElementById('grade').value;
+        const examType = document.getElementById('examType').value;
+        const city = document.getElementById('city').value;
+        const timeduration = document.getElementById('timeduration').value;
+        const tags = document.getElementById('tags').value.split(',').map(tag => tag.trim());
+
+        const chapterConfig = {};
+        document.querySelectorAll('.chapter-input').forEach(input => {
+            const count = parseInt(input.value);
+            if (count > 0) {
+                chapterConfig[input.dataset.chapter] = count;
+            }
+        });
+
+        const data = {
+            examName, subject, grade, examType, city, timeduration, tags, chapterConfig
+        };
+
+        try {
+            const res = await fetch('/exams/create-from-bank', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (res.ok) {
+                alert('Tạo đề thành công!');
+                window.location.href = '/exams';
+            } else {
+                const error = await res.text();
+                alert('Lỗi: ' + error);
+            }
+        } catch (err) {
+            alert('Lỗi kết nối: ' + err.message);
+        }
+    }
+</script>
+</body>
+<div th:insert="~{fragments/footer :: footer}"></div>
+</html>

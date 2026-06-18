@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Kết quả bài thi</title>
+    <link rel="icon" type="image/x-icon"
+          href="https://res.cloudinary.com/dsuav027e/image/upload/v1740393796/favicon_llcueu.ico">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</head>
+<body class="bg-light">
+<div th:insert="fragments/header :: header"></div>
+
+<div class="container mt-4">
+    <div class="card shadow-sm p-4">
+        <h2 class="text-center text-primary">Kết quả bài thi</h2>
+        <p class="fs-5 text-center">
+            <strong>Điểm của bạn:</strong>
+            <span class="badge bg-success fs-4" th:text="${score}"></span>/10
+        </p>
+
+        <h3 class="mt-4">Chi tiết bài làm</h3>
+        <ul class="list-group">
+            <li class="list-group-item" th:each="question, i : ${exam.questions}">
+                <p class="fw-bold mb-2">
+                    Câu hỏi <span th:text="${i.index + 1}"></span>:
+                    <span th:text="${question.questionText}"></span>
+                </p>
+
+                <!-- Hiển thị các lựa chọn -->
+                <ul class="list-unstyled">
+                    <li th:each="option, j : ${question.options}" class="mb-1">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox"
+                                   th:checked="${userAnswers['q' + i.index] != null
+                           && #lists.contains(userAnswers['q' + i.index], j.index + '')}"
+                                   disabled>
+                            <label class="form-check-label" th:text="${option}"></label>
+
+                            <!-- Đánh dấu đáp án đúng -->
+                            <span th:if="${question.correctAnswers.contains(j.index)}"
+                                  class="text-success fw-bold ms-2">(Đáp án đúng)</span>
+                        </div>
+                    </li>
+                </ul>
+
+                <!-- Đánh dấu câu đúng/sai -->
+                <p class="fw-bold text-danger mt-2" th:if="${!correctQuestions.contains('q' + i.index)}">❌ Sai</p>
+                <p class="fw-bold text-success mt-2" th:if="${correctQuestions.contains('q' + i.index)}">✅ Đúng</p>
+
+                <!-- Nút Xem Giải Thích -->
+                <th:block th:if="${user.timeExpriredPremium > #dates.createNow().getTime()}">
+
+                <button class="btn btn-info btn-sm mt-2"
+                        th:attr="onclick='getExplanation(this, \'' + ${question.questionText} + '\', \'' + ${#strings.listJoin(question.options, '|')} + '\')'">
+                    Đáp án tham khảo từ AI
+                </button>
+                </th:block>
+
+                <!-- Khu vực hiển thị giải thích -->
+                <p class="mt-2 text-muted explanation" style="display: none;"></p>
+
+            </li>
+        </ul>
+
+        <div class="text-center mt-4">
+            <a href="/exams" class="btn btn-primary">Quay lại danh sách đề thi</a>
+        </div>
+    </div>
+</div>
+<div th:insert="fragments/footer :: footer"></div>
+
+
+
+<script>
+    function getExplanation(button, question, options) {
+        let explanationBox = button.nextElementSibling;
+        button.disabled = true;
+        button.innerText = "Đang tải...";
+
+        let query = `Câu hỏi: ${question}. Các đáp án: ${options.replace(/\|/g, ', ')}. Hãy chọn đáp án đúng và giải thích lý do.`;
+
+        fetch('/api/explain?question=' + encodeURIComponent(query))
+            .then(response => response.text())
+            .then(data => {
+                explanationBox.innerText = data;
+                explanationBox.style.display = "block";
+                button.innerText = "Ẩn giải thích";
+                button.setAttribute("onclick", "toggleExplanation(this)");
+            })
+            .catch(error => {
+                console.error("Lỗi khi lấy giải thích:", error);
+                explanationBox.innerText = "Không thể lấy giải thích.";
+                explanationBox.style.display = "block";
+                button.innerText = "Thử lại";
+                button.disabled = false;
+            });
+    }
+
+    function toggleExplanation(button) {
+        let explanationBox = button.nextElementSibling;
+        if (explanationBox.style.display === "none") {
+            explanationBox.style.display = "block";
+            button.innerText = "Ẩn giải thích";
+        } else {
+            explanationBox.style.display = "none";
+            button.innerText = "Xem giải thích";
+        }
+    }
+</script>
+</body>
+</html>

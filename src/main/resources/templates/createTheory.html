@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns="http://www.w3.org/1999/html">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý Lý Thuyết</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <script src="https://cdn.ckeditor.com/4.16.2/full/ckeditor.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <style>
+    body {
+      background-color: #f0f4f8;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .container-custom {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .section {
+      background: white;
+      border-radius: 15px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      transition: transform 0.2s;
+      margin-bottom: 20px;
+    }
+    .section:hover {
+      transform: translateY(-5px);
+    }
+    .hidden {
+      display: none;
+    }
+    .list-group-item {
+      border: none;
+      background: #fff;
+      border-radius: 8px;
+      margin-bottom: 5px;
+      transition: all 0.3s ease;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 15px;
+    }
+    .list-group-item:hover {
+      background: #e9ecef;
+      transform: translateX(5px);
+    }
+    .btn-primary {
+      background-color: #1a73e8;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 15px;
+    }
+    .btn-primary:hover {
+      background-color: #1557b0;
+    }
+    .btn-danger {
+      background-color: #dc3545;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 15px;
+    }
+    .btn-danger:hover {
+      background-color: #c82333;
+    }
+    .btn-secondary {
+      background-color: #6c757d;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 15px;
+    }
+    .btn-secondary:hover {
+      background-color: #5a6268;
+    }
+    .form-control, .form-select {
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    #lesson-content, #update-lesson-content {
+      min-height: 150px;
+      border: 1px solid #ced4da;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    h2 {
+      color: #333;
+      font-weight: 500;
+      margin-bottom: 15px;
+    }
+    .breadcrumb-custom {
+      background: #e9ecef;
+      border-radius: 8px;
+      padding: 10px 15px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+    }
+    .breadcrumb-custom span {
+      color: #666;
+    }
+    .update-lesson-form {
+      margin-top: 10px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border: 1px solid #e9ecef;
+    }
+    .header-title {
+      color: #1a73e8;
+      font-weight: bold;
+      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+    }
+    .cke_contents table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+    .cke_contents td, .cke_contents th {
+      border: 1px solid #000;
+      padding: 5px;
+    }
+    .cke_contents img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 10px 0;
+    }
+    .list-group-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 15px;
+      position: relative;
+    }
+    .subject-name, .chapter-name {
+      cursor: pointer;
+      flex-grow: 1;
+      margin-right: 10px;
+    }
+    .edit-subject-btn, .edit-chapter-btn {
+      margin-right: 5px;
+    }
+    input.form-control-sm {
+      display: inline-block;
+      width:600px !important; /* Đảm bảo chiều rộng phù hợp */
+      vertical-align: middle;
+    }
+
+  </style>
+</head>
+<body>
+<div th:insert="~{fragments/header :: header}"></div>
+
+<div class="container-custom">
+  <h1 class="text-center header-title mb-4">Quản lý Lý Thuyết</h1>
+
+  <div id="select-class" class="section">
+    <h2 class="text-center">Bạn hãy chọn loại sách và lớp học muốn quản lý</h2>
+    <div class="row">
+      <div class="col-md-6">
+        <label for="book-type" class="form-label">Loại sách:</label>
+        <select id="book-type" class="form-select">
+          <option value="KNTT">Kết Nối Tri Thức</option>
+          <option value="CD">Cánh Diều</option>
+          <option value="CTST">Chân Trời Sáng Tạo</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label for="class-grade" class="form-label">Lớp:</label>
+        <select id="class-grade" class="form-select">
+          <option value="10">10</option>
+          <option value="11">11</option>
+          <option value="12">12</option>
+        </select>
+      </div>
+    </div>
+    <div class="text-center mt-3">
+      <button id="select-class-btn" class="btn btn-primary">Chọn</button>
+    </div>
+  </div>
+
+  <div id="subjects" class="section hidden">
+    <div class="breadcrumb-custom">
+      <button id="back-to-select-class" class="btn btn-secondary me-2"><<</button>
+      <span id="subject-breadcrumb"></span>
+    </div>
+    <h2>Môn học</h2>
+    <ul id="subject-list" class="list-group"></ul>
+    <button id="add-subject" class="btn btn-primary mt-3">Thêm môn học</button>
+    <form id="subject-form" class="hidden mt-3">
+      <input type="text" id="subject-name" class="form-control" placeholder="Tên môn học" required>
+      <button type="submit" class="btn btn-primary mt-2">Lưu</button>
+    </form>
+  </div>
+
+  <div id="chapters" class="section hidden">
+    <div class="breadcrumb-custom">
+      <button id="back-to-subjects" class="btn btn-secondary me-2"><<</button>
+      <span id="chapter-breadcrumb"></span>
+    </div>
+    <h2>Chương</h2>
+    <ul id="chapter-list" class="list-group"></ul>
+    <button id="add-chapter" class="btn btn-primary mt-3">Thêm chương</button>
+    <form id="chapter-form" class="hidden mt-3">
+      <input type="text" id="chapter-name" class="form-control" placeholder="Tên chương" required>
+      <button type="submit" class="btn btn-primary mt-2">Lưu</button>
+    </form>
+  </div>
+
+  <div id="lessons" class="section hidden">
+    <div class="breadcrumb-custom">
+      <button id="back-to-chapters" class="btn btn-secondary me-2"><<</button>
+      <span id="lesson-breadcrumb"></span>
+    </div>
+    <h2>Bài học</h2>
+    <ul id="lesson-list" class="list-group"></ul>
+    <button id="add-lesson" class="btn btn-primary mt-3">Thêm bài học</button>
+    <form id="lesson-form" class="hidden mt-3">
+      <input type="text" id="lesson-name" class="form-control" placeholder="Tên bài học" required>
+      <div class="mb-3">
+        <label for="lesson-file" class="form-label">Tải lên file Word/PDF</label>
+        <input type="file" id="lesson-file" class="form-control" accept=".doc,.docx,.pdf" onchange="handleFileUpload(event)">
+        <button type="button" id="import-file-btn" class="btn btn-secondary mt-2" onclick="importFileContent('add')" disabled>Import nội dung</button>
+      </div>
+      <textarea id="lesson-content" class="form-control" style="min-height: 150px;"></textarea>
+      <button type="submit" class="btn btn-primary mt-2">Lưu</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    try {
+      CKEDITOR.replace('lesson-content', {
+        filebrowserImageUploadUrl: '/api/theory/upload-image', // Endpoint tải ảnh
+        allowedContent: true,
+        entities: false,
+        htmlEncodeOutput: false,
+        versionCheck: false
+      });
+    } catch (error) {
+      console.error('Error initializing CKEditor:', error);
+    }
+
+    const elements = {
+      bookTypeSelect: document.getElementById('book-type'),
+      classGradeSelect: document.getElementById('class-grade'),
+      selectClassBtn: document.getElementById('select-class-btn'),
+      subjectList: document.getElementById('subject-list'),
+      chapterList: document.getElementById('chapter-list'),
+      lessonList: document.getElementById('lesson-list'),
+      addSubjectBtn: document.getElementById('add-subject'),
+      subjectForm: document.getElementById('subject-form'),
+      subjectNameInput: document.getElementById('subject-name'),
+      addChapterBtn: document.getElementById('add-chapter'),
+      chapterForm: document.getElementById('chapter-form'),
+      chapterNameInput: document.getElementById('chapter-name'),
+      addLessonBtn: document.getElementById('add-lesson'),
+      lessonForm: document.getElementById('lesson-form'),
+      lessonNameInput: document.getElementById('lesson-name'),
+      lessonContentInput: document.getElementById('lesson-content'),
+      lessonFileInput: document.getElementById('lesson-file'),
+      importFileBtn: document.getElementById('import-file-btn'),
+      subjectBreadcrumb: document.getElementById('subject-breadcrumb'),
+      chapterBreadcrumb: document.getElementById('chapter-breadcrumb'),
+      lessonBreadcrumb: document.getElementById('lesson-breadcrumb'),
+      backToSelectClassBtn: document.getElementById('back-to-select-class'),
+      backToSubjectsBtn: document.getElementById('back-to-subjects'),
+      backToChaptersBtn: document.getElementById('back-to-chapters'),
+      selectClassSection: document.getElementById('select-class'),
+      subjectsSection: document.getElementById('subjects'),
+      chaptersSection: document.getElementById('chapters'),
+      lessonsSection: document.getElementById('lessons')
+    };
+
+    const state = {
+      classId: null,
+      subjectId: null,
+      subjectName: null,
+      chapterId: null,
+      chapterName: null,
+      lessonId: null,
+      lessonName: null
+    };
+
+    function hideAllSections() {
+      elements.selectClassSection.classList.add('hidden');
+      elements.subjectsSection.classList.add('hidden');
+      elements.chaptersSection.classList.add('hidden');
+      elements.lessonsSection.classList.add('hidden');
+      elements.lessonForm.classList.add('hidden');
+    }
+
+    function updateBreadcrumb() {
+      const classGrade = state.classId?.split('_')[0] || '';
+      const bookType = state.classId?.split('_')[1] || '';
+      const className = state.classId ? `Lớp ${classGrade} / ${bookType}` : '';
+      elements.subjectBreadcrumb.textContent = className;
+      elements.chapterBreadcrumb.textContent = state.subjectName ? `${className} / ${state.subjectName}` : '';
+      elements.lessonBreadcrumb.textContent = state.chapterName ? `${className} / ${state.subjectName} / ${state.chapterName}` : '';
+      if (state.lessonName) elements.lessonBreadcrumb.textContent += ` / ${state.lessonName}`;
+    }
+
+    elements.selectClassBtn.addEventListener('click', () => {
+      state.classId = `${elements.classGradeSelect.value}_${elements.bookTypeSelect.value}`;
+      hideAllSections();
+      elements.subjectsSection.classList.remove('hidden');
+      state.subjectId = state.subjectName = state.chapterId = state.chapterName = state.lessonId = state.lessonName = null;
+      loadSubjects(state.classId);
+      updateBreadcrumb();
+    });
+
+    async function loadSubjects(classId) {
+      try {
+        const response = await fetch(`/api/theory/subjects/${classId}`);
+        if (!response.ok) throw new Error(`Lỗi tải môn học: ${response.status}`);
+        const subjects = await response.json();
+        elements.subjectList.innerHTML = '';
+        subjects.forEach(subject => {
+          const li = document.createElement('li');
+          li.classList.add('list-group-item');
+          li.innerHTML = `
+        <span class="subject-name" data-id="${subject.id}" onclick="toggleChapters('${classId}', '${subject.id}', '${subject.name}')">${subject.name}</span>
+        <div>
+          <button class="btn btn-primary btn-sm me-2 edit-subject-btn" data-id="${subject.id}" onclick="editSubjectName('${classId}', '${subject.id}', this)">Cập nhật</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteSubject('${classId}', '${subject.id}')">Xóa</button>
+        </div>
+      `;
+          elements.subjectList.appendChild(li);
+        });
+        updateBreadcrumb();
+      } catch (error) {
+        console.error('Error loading subjects:', error);
+        elements.subjectList.innerHTML = '<li class="list-group-item">Có lỗi khi tải danh sách môn học</li>';
+      }
+    }
+
+    elements.addSubjectBtn.addEventListener('click', () => elements.subjectForm.classList.remove('hidden'));
+
+    elements.subjectForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const subjectName = elements.subjectNameInput.value;
+      const newSubject = { id: Date.now().toString(), name: subjectName };
+      try {
+        const response = await fetch(`/api/theory/subjects/${state.classId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newSubject),
+        });
+        if (!response.ok) throw new Error(`Không thể thêm môn học: ${response.status}`);
+        alert('Môn học đã được thêm thành công!');
+        loadSubjects(state.classId);
+        elements.subjectForm.reset();
+        elements.subjectForm.classList.add('hidden');
+      } catch (error) {
+        console.error('Error adding subject:', error);
+        alert('Có lỗi xảy ra khi thêm môn học. Vui lòng thử lại.');
+      }
+    });
+
+    window.deleteSubject = async (classId, subjectId) => {
+      if (confirm('Bạn có chắc chắn muốn xóa môn học này không?')) {
+        try {
+          const response = await fetch(`/api/theory/subjects/${classId}/${subjectId}`, { method: 'DELETE' });
+          if (!response.ok) throw new Error(`Không thể xóa môn học: ${response.status}`);
+          alert('Môn học đã được xóa thành công!');
+          loadSubjects(classId);
+        } catch (error) {
+          console.error('Error deleting subject:', error);
+          alert('Có lỗi xảy ra khi xóa môn học. Vui lòng thử lại.');
+        }
+      }
+    };
+
+    window.toggleChapters = (classId, subjectId, subjectName) => {
+      hideAllSections();
+      elements.chaptersSection.classList.remove('hidden');
+      state.subjectId = subjectId;
+      state.subjectName = subjectName;
+      state.chapterId = state.chapterName = state.lessonId = state.lessonName = null;
+      loadChapters(classId, subjectId);
+      updateBreadcrumb();
+    };
+
+    async function loadChapters(classId, subjectId) {
+      try {
+        const response = await fetch(`/api/theory/chapters/${classId}/${subjectId}`);
+        if (!response.ok) throw new Error(`Lỗi tải chương: ${response.status}`);
+        const chapters = await response.json();
+        elements.chapterList.innerHTML = '';
+
+        // Kiểm tra nếu danh sách chương rỗng
+        if (Array.isArray(chapters) && chapters.length > 0) {
+          chapters.forEach(chapter => {
+            const li = document.createElement('li');
+            li.classList.add('list-group-item');
+            li.innerHTML = `
+          <span class="chapter-name" data-id="${chapter.id}" onclick="toggleLessons('${classId}', '${subjectId}', '${chapter.id}', '${chapter.name}')">${chapter.name}</span>
+          <div>
+            <button class="btn btn-primary btn-sm me-2 edit-chapter-btn" data-id="${chapter.id}" onclick="editChapterName('${classId}', '${subjectId}', '${chapter.id}', this)">Cập nhật</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteChapter('${classId}', '${subjectId}', '${chapter.id}')">Xóa</button>
+          </div>
+        `;
+            elements.chapterList.appendChild(li);
+          });
+        } else {
+          // Hiển thị thông báo nếu không có chương nào
+          elements.chapterList.innerHTML = '<li class="list-group-item">Không có chương nào</li>';
+        }
+
+        updateBreadcrumb();
+      } catch (error) {
+        console.error('Error loading chapters:', error);
+        elements.chapterList.innerHTML = '<li class="list-group-item">Có lỗi khi tải danh sách chương</li>';
+      }
+    }
+
+
+    // thêm upadate chap,sub
+    window.editSubjectName = function(classId, subjectId, button) {
+      const li = button.closest('li');
+      const span = li.querySelector('.subject-name');
+      const currentName = span.textContent;
+
+      // Chuyển span thành input
+      span.style.display = 'none';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'form-control form-control-sm';
+      input.value = currentName;
+      input.style.width = '150px'; // Đặt chiều rộng phù hợp
+      span.parentNode.insertBefore(input, span.nextSibling);
+
+      // Thêm nút Lưu và Hủy
+      const buttonContainer = li.querySelector('div');
+      buttonContainer.innerHTML = `
+    <button class="btn btn-primary btn-sm me-2" onclick="saveSubjectName('${classId}', '${subjectId}', this)">Lưu</button>
+    <button class="btn btn-secondary btn-sm" onclick="cancelEdit(this, '${currentName}')">Hủy</button>
+    <button class="btn btn-danger btn-sm" onclick="deleteSubject('${classId}', '${subjectId}')">Xóa</button>
+  `;
+    };
+
+    window.editChapterName = function(classId, subjectId, chapterId, button) {
+      const li = button.closest('li');
+      const span = li.querySelector('.chapter-name');
+      const currentName = span.textContent;
+
+      // Chuyển span thành input
+      span.style.display = 'none';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'form-control form-control-sm';
+      input.value = currentName;
+      input.style.width = '150px'; // Đặt chiều rộng phù hợp
+      span.parentNode.insertBefore(input, span.nextSibling);
+
+      // Thêm nút Lưu và Hủy
+      const buttonContainer = li.querySelector('div');
+      buttonContainer.innerHTML = `
+    <button class="btn btn-primary btn-sm me-2" onclick="saveChapterName('${classId}', '${subjectId}', '${chapterId}', this)">Lưu</button>
+    <button class="btn btn-secondary btn-sm" onclick="cancelEdit(this, '${currentName}')">Hủy</button>
+    <button class="btn btn-danger btn-sm" onclick="deleteChapter('${classId}', '${subjectId}', '${chapterId}')">Xóa</button>
+  `;
+    };
+
+    window.saveSubjectName = async function(classId, subjectId, button) {
+      const li = button.closest('li');
+      const input = li.querySelector('input');
+      const newName = input.value.trim();
+
+      if (!newName) {
+        alert('Tên môn học không được để trống!');
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/theory/subjects/${classId}/${subjectId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: subjectId, name: newName })
+        });
+        if (!response.ok) throw new Error(`Không thể cập nhật môn học: ${response.status}`);
+        alert('Môn học đã được cập nhật thành công!');
+        loadSubjects(classId);
+      } catch (error) {
+        console.error('Error updating subject:', error);
+        alert('Có lỗi xảy ra khi cập nhật môn học. Vui lòng thử lại.');
+      }
+    };
+
+    window.saveChapterName = async function(classId, subjectId, chapterId, button) {
+      const li = button.closest('li');
+      const input = li.querySelector('input');
+      const newName = input.value.trim();
+
+      if (!newName) {
+        alert('Tên chương không được để trống!');
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/theory/chapters/${classId}/${subjectId}/${chapterId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: chapterId, name: newName })
+        });
+        if (!response.ok) throw new Error(`Không thể cập nhật chương: ${response.status}`);
+        alert('Chương đã được cập nhật thành công!');
+        loadChapters(classId, subjectId);
+      } catch (error) {
+        console.error('Error updating chapter:', error);
+        alert('Có lỗi xảy ra khi cập nhật chương. Vui lòng thử lại.');
+      }
+    };
+
+    window.cancelEdit = function(button, originalName) {
+      const li = button.closest('li');
+      const input = li.querySelector('input');
+      const span = li.querySelector('.subject-name') || li.querySelector('.chapter-name');
+      input.remove();
+      span.style.display = 'inline';
+      span.textContent = originalName;
+
+      // Khôi phục nút ban đầu
+      const buttonContainer = li.querySelector('div');
+      const isSubject = span.classList.contains('subject-name');
+      buttonContainer.innerHTML = `
+    <button class="btn btn-primary btn-sm me-2 ${isSubject ? 'edit-subject-btn' : 'edit-chapter-btn'}"
+            data-id="${span.dataset.id}"
+            onclick="${isSubject ? `editSubjectName('${state.classId}', '${span.dataset.id}', this)` : `editChapterName('${state.classId}', '${state.subjectId}', '${span.dataset.id}', this)`}">
+      Cập nhật
+    </button>
+    <button class="btn btn-danger btn-sm" onclick="${isSubject ? `deleteSubject('${state.classId}', '${span.dataset.id}')` : `deleteChapter('${state.classId}', '${state.subjectId}', '${span.dataset.id}')`}">
+      Xóa
+    </button>
+  `;
+    };
+
+    elements.addChapterBtn.addEventListener('click', () => elements.chapterForm.classList.remove('hidden'));
+
+    elements.chapterForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const chapterName = elements.chapterNameInput.value;
+      const newChapter = { id: Date.now().toString(), name: chapterName };
+      try {
+        const response = await fetch(`/api/theory/chapters/${state.classId}/${state.subjectId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newChapter),
+        });
+        if (!response.ok) throw new Error(`Không thể thêm chương: ${response.status}`);
+        alert('Chương đã được thêm thành công!');
+        loadChapters(state.classId, state.subjectId);
+        elements.chapterForm.reset();
+        elements.chapterForm.classList.add('hidden');
+      } catch (error) {
+        console.error('Error adding chapter:', error);
+        alert('Có lỗi xảy ra khi thêm chương. Vui lòng thử lại.');
+      }
+    });
+
+    window.deleteChapter = async (classId, subjectId, chapterId) => {
+      if (confirm('Bạn có chắc chắn muốn xóa chương này không?')) {
+        try {
+          const response = await fetch(`/api/theory/chapters/${classId}/${subjectId}/${chapterId}`, { method: 'DELETE' });
+          if (!response.ok) throw new Error(`Không thể xóa chương: ${response.status}`);
+          alert('Chương đã được xóa thành công!');
+          loadChapters(classId, subjectId);
+        } catch (error) {
+          console.error('Error deleting chapter:', error);
+          alert('Có lỗi xảy ra khi xóa chương. Vui lòng thử lại.');
+        }
+      }
+    };
+
+    window.toggleLessons = (classId, subjectId, chapterId, chapterName) => {
+      hideAllSections();
+      elements.lessonsSection.classList.remove('hidden');
+      state.chapterId = chapterId;
+      state.chapterName = chapterName;
+      state.lessonId = state.lessonName = null;
+      loadLessons(classId, subjectId, chapterId);
+      updateBreadcrumb();
+    };
+
+    async function loadLessons(classId, subjectId, chapterId) {
+      try {
+        const response = await fetch(`/api/theory/lessons/${classId}/${subjectId}/${chapterId}`);
+        if (!response.ok) throw new Error(`Lỗi tải bài học: ${response.status}`);
+        const lessons = await response.json();
+        console.log('Dữ liệu bài học từ server:', lessons);
+
+        elements.lessonList.innerHTML = '';
+        if (Array.isArray(lessons) && lessons.length > 0) {
+          lessons.forEach(lesson => {
+            const li = document.createElement('li');
+            li.classList.add('list-group-item');
+            li.setAttribute('data-lesson-id', lesson.id || Date.now().toString());
+            const span = document.createElement('span');
+            span.textContent = (lesson.name || 'Bài học không tên').trim();
+            span.style.cursor = 'pointer';
+            span.addEventListener('click', () => loadLessonContent(classId, subjectId, chapterId, lesson.id, lesson.content || '', lesson.name || 'Bài học không tên'));
+            const button = document.createElement('button');
+            button.classList.add('btn', 'btn-danger', 'btn-sm');
+            button.textContent = 'Xóa';
+            button.addEventListener('click', () => deleteLesson(classId, subjectId, chapterId, lesson.id));
+            li.appendChild(span);
+            li.appendChild(button);
+            elements.lessonList.appendChild(li);
+          });
+        } else {
+          elements.lessonList.innerHTML = '<li class="list-group-item">Không có bài học nào</li>';
+        }
+        updateBreadcrumb();
+        if (CKEDITOR.instances['lesson-content']) {
+          CKEDITOR.instances['lesson-content'].setData('');
+        }
+      } catch (error) {
+        console.error('Error loading lessons:', error);
+        elements.lessonList.innerHTML = '<li class="list-group-item text-danger">Không thể tải danh sách bài học. Vui lòng thử lại sau.</li>';
+      }
+    }
+
+    elements.addLessonBtn.addEventListener('click', () => {
+      elements.lessonForm.classList.remove('hidden');
+      if (CKEDITOR.instances['lesson-content']) {
+        CKEDITOR.instances['lesson-content'].setData('');
+      }
+    });
+
+    elements.lessonForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const lessonName = elements.lessonNameInput.value;
+      let lessonContent = '';
+      if (CKEDITOR.instances['lesson-content']) {
+        lessonContent = CKEDITOR.instances['lesson-content'].getData().trim();
+      }
+
+      // Kiểm tra nếu nội dung bài học trống
+      if (!lessonContent) {
+        alert('Nội dung bài học không được để trống! Vui lòng nhập nội dung trước khi lưu.');
+        return; // Dừng lại, không lưu
+      }
+
+      const newLesson = { id: Date.now().toString(), name: lessonName, content: lessonContent };
+      try {
+        const response = await fetch(`/api/theory/lessons/${state.classId}/${state.subjectId}/${state.chapterId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newLesson),
+        });
+        if (!response.ok) throw new Error(`Không thể thêm bài học: ${response.status}`);
+        alert('Bài học đã được thêm thành công!');
+        loadLessons(state.classId, state.subjectId, state.chapterId);
+        elements.lessonForm.reset();
+        if (CKEDITOR.instances['lesson-content']) {
+          CKEDITOR.instances['lesson-content'].setData('');
+        }
+        elements.lessonForm.classList.add('hidden');
+      } catch (error) {
+        console.error('Error adding lesson:', error);
+        alert('Có lỗi xảy ra khi thêm bài học. Vui lòng thử lại.');
+      }
+    });
+
+    window.deleteLesson = async (classId, subjectId, chapterId, lessonId) => {
+      if (confirm('Bạn có chắc chắn muốn xóa bài học này không?')) {
+        try {
+          const response = await fetch(`/api/theory/lessons/${classId}/${subjectId}/${chapterId}/${lessonId}`, { method: 'DELETE' });
+          if (!response.ok) throw new Error(`Không thể xóa bài học: ${response.status}`);
+          alert('Bài học đã được xóa thành công!');
+          loadLessons(classId, subjectId, chapterId);
+        } catch (error) {
+          console.error('Error deleting lesson:', error);
+          alert('Có lỗi xảy ra khi xóa bài học. Vui lòng thử lại.');
+        }
+      }
+    };
+
+    window.loadLessonContent = (classId, subjectId, chapterId, lessonId, content, lessonName) => {
+      state.classId = classId;
+      state.subjectId = subjectId;
+      state.chapterId = chapterId;
+      state.lessonId = lessonId;
+      state.lessonName = lessonName;
+
+      const existingUpdateForm = document.querySelector('.update-lesson-form');
+      if (existingUpdateForm) existingUpdateForm.remove();
+
+      const lessonItem = document.querySelector(`[data-lesson-id="${lessonId}"]`);
+      if (!lessonItem) return;
+
+      const updateForm = document.createElement('form');
+      updateForm.classList.add('update-lesson-form', 'mt-3');
+      updateForm.innerHTML = `
+    <div class="mb-3">
+      <label for="update-lesson-file" class="form-label">Tải lên file Word/PDF để cập nhật</label>
+      <input type="file" id="update-lesson-file" class="form-control" accept=".doc,.docx,.pdf" onchange="handleFileUpload(event)">
+      <button type="button" id="update-import-file-btn" class="btn btn-secondary mt-2" onclick="importFileContent('update')" disabled>Import nội dung</button>
+    </div>
+    <textarea id="update-lesson-content" class="form-control" style="min-height: 150px;"></textarea>
+    <button type="submit" class="btn btn-primary mt-2">Cập nhật nội dung</button>
+  `;
+      lessonItem.insertAdjacentElement('afterend', updateForm);
+
+      try {
+        CKEDITOR.replace('update-lesson-content', {
+          allowedContent: true,
+          entities: false,
+          htmlEncodeOutput: false,
+          versionCheck: false
+        });
+        if (CKEDITOR.instances['update-lesson-content']) {
+          CKEDITOR.instances['update-lesson-content'].setData(content);
+        }
+      } catch (error) {
+        console.error('Error initializing update CKEditor:', error);
+      }
+
+      updateForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        let updatedContent = '';
+        if (CKEDITOR.instances['update-lesson-content']) {
+          updatedContent = CKEDITOR.instances['update-lesson-content'].getData().trim();
+        }
+        if (!updatedContent) {
+          alert("Nội dung không được để trống!");
+          return;
+        }
+
+        const updatedLesson = { id: state.lessonId, name: state.lessonName, content: updatedContent };
+        try {
+          const response = await fetch(`/api/theory/lessons/${state.classId}/${state.subjectId}/${state.chapterId}/${state.lessonId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updatedLesson),
+          });
+          if (!response.ok) throw new Error(`Không thể cập nhật bài học: ${response.status}`);
+          alert('Nội dung bài học đã được cập nhật thành công!');
+          loadLessons(state.classId, state.subjectId, state.chapterId);
+          updateForm.remove();
+        } catch (error) {
+          console.error('Error updating lesson:', error);
+          alert('Có lỗi xảy ra khi cập nhật bài học. Vui lòng thử lại.');
+        }
+      });
+
+      updateBreadcrumb();
+    };
+
+    elements.backToSelectClassBtn.addEventListener('click', () => {
+      hideAllSections();
+      elements.selectClassSection.classList.remove('hidden');
+      state.classId = state.subjectId = state.subjectName = state.chapterId = state.chapterName = state.lessonId = state.lessonName = null;
+      updateBreadcrumb();
+    });
+
+    elements.backToSubjectsBtn.addEventListener('click', () => {
+      hideAllSections();
+      elements.subjectsSection.classList.remove('hidden');
+      state.chapterId = state.chapterName = state.lessonId = state.lessonName = null;
+      loadSubjects(state.classId);
+      updateBreadcrumb();
+    });
+
+    elements.backToChaptersBtn.addEventListener('click', () => {
+      hideAllSections();
+      elements.chaptersSection.classList.remove('hidden');
+      state.lessonId = state.lessonName = null;
+      loadChapters(state.classId, state.subjectId);
+      updateBreadcrumb();
+    });
+
+    window.handleFileUpload = function(event) {
+      const fileInput = event.target;
+      const file = fileInput.files[0];
+      const maxSizeInMB = 1; // Giới hạn kích thước tối đa (MB)
+      const maxSizeInBytes = maxSizeInMB * 1024 * 1024; // Chuyển sang bytes
+
+      // Xác định nút "Import" dựa trên ID của input file
+      const importButtonId = fileInput.id === 'lesson-file' ? 'import-file-btn' : 'update-import-file-btn';
+      const importButton = document.getElementById(importButtonId);
+
+      if (file) {
+        if (file.size > maxSizeInBytes) {
+          alert(`File vượt quá kích thước tối đa cho phép (${maxSizeInMB}MB). Vui lòng chọn file nhỏ hơn.`);
+          fileInput.value = ''; // Xóa file đã chọn
+          importButton.disabled = true;
+        } else {
+          importButton.disabled = false;
+        }
+      } else {
+        importButton.disabled = true;
+      }
+    };
+
+    window.importFileContent = async function(context) {
+      // Xác định ID dựa trên context ('add' cho thêm mới, 'update' cho cập nhật)
+      const fileInputId = context === 'add' ? 'lesson-file' : 'update-lesson-file';
+      const importButtonId = context === 'add' ? 'import-file-btn' : 'update-import-file-btn';
+      const ckEditorId = context === 'add' ? 'lesson-content' : 'update-lesson-content';
+
+      const fileInput = document.getElementById(fileInputId);
+      const importButton = document.getElementById(importButtonId);
+      const file = fileInput.files[0];
+
+      if (!file) {
+        alert('Vui lòng chọn một file Word hoặc PDF!');
+        return;
+      }
+
+      // Hiển thị trạng thái "Đang import..." trên nút
+      importButton.disabled = true;
+      importButton.innerText = 'Đang import...';
+
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const response = await fetch('/api/theory/import', {
+          method: 'POST',
+          body: formData
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(errorText || 'Không thể trích xuất nội dung từ file.');
+        }
+
+        const content = await response.text();
+        if (CKEDITOR.instances[ckEditorId]) {
+          CKEDITOR.instances[ckEditorId].setData(content);
+        }
+
+        alert('Nội dung đã được import thành công! ' +
+                (context === 'add' ? 'Vui lòng nhập tên bài học và nhấn "Lưu".' : 'Nhấn "Cập nhật nội dung" để lưu.'));
+      } catch (error) {
+        console.error('Error importing file:', error);
+        alert('Có lỗi xảy ra khi import file: ' + error.message);
+      } finally {
+        // Khôi phục trạng thái nút
+        importButton.disabled = false;
+        importButton.innerText = 'Import nội dung';
+      }
+    };
+  });
+</script>
+<div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>
